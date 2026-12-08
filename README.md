@@ -4,13 +4,40 @@
   <p><em>Asistente de administración inteligente impulsado por LLMs locales para el monitoreo, el diagnóstico y la consulta de un entorno Homelab (Proxmox / Docker).</em></p>
 </div>
 
+
+<div align="center">
+
+<!-- Backend e IA -->
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white)
+![Open WebUI](https://img.shields.io/badge/Open_WebUI-1F1F1F?style=for-the-badge&logo=openwebui&logoColor=white)
+
+<!-- Infraestructura y observabilidad -->
+![Proxmox VE](https://img.shields.io/badge/Proxmox_VE-E57000?style=for-the-badge&logo=proxmox&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white)
+![Loki](https://img.shields.io/badge/Loki-F46800?style=for-the-badge&logo=grafana&logoColor=white)
+
+<!-- Integraciones -->
+![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)
+![ntfy](https://img.shields.io/badge/ntfy-338574?style=for-the-badge&logo=ntfy&logoColor=white)
+![Memos](https://img.shields.io/badge/Memos-4E4E4E?style=for-the-badge)
+![Vikunja](https://img.shields.io/badge/Vikunja-1973FF?style=for-the-badge&logo=vikunja&logoColor=white)
+![Planka](https://img.shields.io/badge/Planka-3B6FA0?style=for-the-badge)
+![Matrix](https://img.shields.io/badge/Matrix-000000?style=for-the-badge&logo=matrix&logoColor=white)
+
+</div>
+
 ---
 
 **Puck** no es un simple bot de notificaciones, es un *middleware inteligente* escrito en Python. Diseñado para operar como un Site Reliability Engineer (SRE) virtual, unifica la telemetría de Proxmox, Docker, Prometheus, las alertas de Grafana, los logs de Loki y el estado del stack multimedia en una sola API, pensada para que un LLM local la use como herramientas (*Function Calling*).
 
 Aprovechando modelos de lenguaje locales ejecutados de forma 100% privada mediante **Ollama** e interactuando a través de **Open WebUI**, Puck es capaz de diagnosticar problemas y sugerir comandos de remediación. La API corre en un contenedor **LXC** de Proxmox con **FastAPI**.
 
-> 👀 **El monitoreo es de solo lectura:** Puck consulta Proxmox, Docker, Grafana, Loki, Prometheus, Jellyfin y el stack de descargas, pero nunca ejecuta cambios en el homelab. Si hace falta modificar algo, propone el comando y lo ejecuta una persona. La única excepción es el módulo opcional de [música](#-control-de-música-opcional), que maneja un reproductor local.
+> 👀 **El monitoreo es de solo lectura:** Puck consulta Proxmox, Docker, Grafana, Loki, Prometheus, Jellyfin y el stack de descargas, pero nunca ejecuta cambios en el homelab. Si hace falta modificar algo, propone el comando y lo ejecuta una persona. Las únicas excepciones son el módulo opcional de [música](#-control-de-música-opcional), que maneja un reproductor local, y las [integraciones de productividad](#-notas-tareas-y-tableros-memos-vikunja-y-planka), que escriben únicamente en Memos, Vikunja y Planka (nunca en la infraestructura).
 
 <div align="center">
   <img src="Assets/Inicio%20de%20Puck.png" alt="Puck anunciando el inicio del monitoreo en Discord" width="900"/>
@@ -24,6 +51,7 @@ Aprovechando modelos de lenguaje locales ejecutados de forma 100% privada median
   - [2. Reporte diario a Discord](#2--reporte-diario-a-discord)
   - [3. Asistencia operativa con Open WebUI](#3--asistencia-operativa-mediante-open-webui-tools)
 - [Modelos (LLMs)](#-rendimiento-y-uso-de-modelos-llms)
+- [Ecosistema](#-ecosistema-hermes-matrix-y-fluffychat)
 - [Referencia de la API](#-referencia-de-la-api)
 - [Estructura del repositorio](#-estructura-del-repositorio)
 - [Instalación rápida](#️-instalación-rápida)
@@ -232,12 +260,84 @@ Puck consulta **Loki** mediante LogQL para entender qué pasó antes (o durante)
 
 `GET /homelab/resumen` devuelve un panorama rápido: CPU y RAM de Proxmox y las alertas activas de Grafana, con un nivel global 🟢 `OK`, 🟡 `A VIGILAR` o 🔴 `CRÍTICO`. Los umbrales se configuran con `UMBRAL_VIGILAR` y `UMBRAL_CRITICO`.
 
+#### 🔔 Notificaciones Push (ntfy)
+
+Cada vez que la bitácora de incidentes detecta una incidencia **nueva**, Puck manda un push al celular a través de [ntfy](https://ntfy.sh) (auto-hospedado). La prioridad depende de la severidad (`urgent` si es ≥ 3, `high` si es 2, `default` si es 1) y, cuando se cierran incidencias, avisa con un mensaje breve de recuperación. Una incidencia que sigue abierta con la misma severidad **no** vuelve a notificar, así que no hay spam cada 5 minutos.
+
+*   El envío corre en un hilo aparte con `timeout=5`, por lo que un ntfy caído nunca bloquea el monitoreo ni la API.
+*   Se configura con `NTFY_URL`, `NTFY_TOPIC` y `NTFY_TOKEN` (ver [`.env.example`](.env.example)). Con `NTFY_URL` vacío queda desactivado.
+
+#### 📝 Notas, Tareas y Tableros (Memos, Vikunja y Planka)
+
+Tres routers opcionales que le permiten al modelo anotar, agendar y organizar trabajo desde el chat. Cada uno vive en su propio módulo, lee sus credenciales de variables de entorno y se monta en la API principal, por lo que aparece solo en el `/openapi.json`:
+
+| Servicio | Módulo | Tool de Open WebUI | Para qué sirve |
+|---|---|---|---|
+| **Memos** | `puck_memos.py` | `tool-memos_homelab.py` | Notas rápidas, ideas y apuntes sueltos con etiquetas (`#homelab`, `#idea`) |
+| **Vikunja** | `puck_vikunja.py` | `tool-vikunja_homelab.py` | Tareas puntuales de un solo paso: crear, listar pendientes y completar |
+| **Planka** | `puck_planka.py` | `tool-planka_homelab.py` | Proyectos en tableros Kanban con columnas, tarjetas, checklists y comentarios |
+
+*   **Planka v2:** el router renueva solo el token de acceso cuando vence e ignora las listas internas de archivo y papelera (que llegan con `position: null` y rompían el ordenamiento). La tool resuelve tableros, columnas y tarjetas por nombre, sin tildes ni mayúsculas, así que el modelo no necesita manejar IDs.
+*   **Regla de uso sugerida en el system prompt:** Memos para notas sueltas, Vikunja para tareas de un paso y Planka para proyectos con varias etapas. Para las checklists conviene indicar que los pasos se pasen en el parámetro `checklist` y no como `- [ ]` dentro de la descripción.
+*   `GET /memos/resumen` devuelve contadores listos para un widget `customapi` de Homepage.
+
+**En acción:**
+
+<div align="center">
+  <img src="Assets/Puck%20en%20Memos.png" alt="Puck guarda una nota en Memos con sus etiquetas, y se ve el resultado de la herramienta." width="800"/>
+  <br/><em>Puck guarda una nota en Memos con sus etiquetas, y se ve el resultado de la herramienta.</em>
+</div>
+
+<div align="center">
+  <img src="Assets/Nota%20en%20Memos.png" alt="La nota ya creada en Memos, con las etiquetas #homelab e #idea." width="650"/>
+  <br/><em>La nota ya creada en Memos, con las etiquetas #homelab e #idea.</em>
+</div>
+
+<div align="center">
+  <img src="Assets/Puck%20en%20Vikunja.png" alt="Crear, listar y completar una tarea de Vikunja desde el mismo chat." width="800"/>
+  <br/><em>Crear, listar y completar una tarea de Vikunja desde el mismo chat.</em>
+</div>
+
+<table align="center"><tr>
+<td align="center"><img src="Assets/Vikunja%20antes.png" alt="Vikunja antes de completar la tarea" width="440"/><br/><em>Vikunja con 3 tareas pendientes.</em></td>
+<td align="center"><img src="Assets/Vikunja%20despues.png" alt="Vikunja después de completar la tarea" width="440"/><br/><em>Después de pedirle a Puck que complete una.</em></td>
+</tr></table>
+
+<div align="center">
+  <img src="Assets/Puck%20en%20Planka.png" alt="Puck lee los tableros de Planka y crea una tarjeta en Backlog con su checklist." width="900"/>
+  <br/><em>Puck lee los tableros de Planka y crea una tarjeta en Backlog con su checklist.</em>
+</div>
+
+<div align="center">
+  <img src="Assets/Tablero%20de%20Planka.png" alt="La tarjeta creada por Puck en el tablero, con la checklist nativa de 4 pasos." width="900"/>
+  <br/><em>La tarjeta creada por Puck en el tablero, con la checklist nativa de 4 pasos.</em>
+</div>
+
+> ℹ️ Estos routers **no tocan el homelab**: solo crean contenido dentro de las tres aplicaciones. La API key de Puck sigue protegiendo todas las rutas.
+
 #### 🎵 Control de Música (opcional)
 
 Un módulo aparte, pensado para correr en el equipo que reproduce el audio, deja que el modelo ponga música desde **Navidrome** (compatible con Feishin y cualquier cliente Subsonic):
 
 *   `puck_music.py`: script que busca canciones, álbumes o playlists en Navidrome y los reproduce con `mpv`. Admite modo aleatorio y acciones de `play`, `pause`, `stop`, `next`, `previous`, `volumen` y `actual` (qué está sonando).
 *   `tool-gestor_de_navidrome_y_feishin.py`: tool de Open WebUI que le envía el pedido al backend (`POST /musica/control`) y normaliza lo que el modelo suele mandar mal (acciones en español, tipos inválidos).
+
+---
+
+## 🧩 Ecosistema: Hermes, Matrix y FluffyChat
+
+Puck no está solo en el homelab. Convive con **Hermes Agent**, un segundo agente de IA que corre en su propio contenedor LXC y usa los mismos modelos locales de Ollama. Cada uno tiene su rol:
+
+| Pieza | Rol |
+|---|---|
+| **Puck** (este repo) | Observador de la infraestructura: telemetría, alertas, logs y reportes. Solo lectura sobre el homelab. |
+| **Hermes Agent** | Agente de uso general: voz, ayuda con scripts y asistencia en el día a día. Proyecto aparte, fuera de este repositorio. |
+| **Element Synapse (Matrix)** | Servidor de mensajería propio, en un LXC dedicado. Es el canal por el que Hermes conversa. |
+| **FluffyChat** | Cliente de Matrix (celular y escritorio) para hablar con Hermes desde cualquier lado. |
+
+*   Hermes escribe en una sala de Matrix definida como "casa" (`/sethome`), así que los avisos y las respuestas llegan al chat sin depender de servicios de terceros.
+*   Todo corre en la red local y se alcanza desde afuera por VPN, igual que Puck.
+*   Este repositorio no incluye la configuración de Hermes ni de Matrix: acá solo está Puck.
 
 ---
 
@@ -284,6 +384,17 @@ Durante el desarrollo se probaron también `qwen3.5:9b`, `qwen3:8b`, `hermes3` y
 | `GET` | `/loki/logs?servicio=&minutos=&solo_errores=` | Logs recientes de un servicio |
 | `GET` | `/loki/todos?minutos=&solo_errores=` | Revisión rápida de todos los servicios en paralelo |
 | `POST` | `/musica/control` | Control de música (módulo opcional) |
+| `POST` | `/memos/crear` | Guarda una nota privada en Memos, con etiquetas opcionales |
+| `GET` | `/memos/listar?limite=&buscar=` | Últimas notas de Memos, con filtro por texto |
+| `GET` | `/memos/resumen` | Cantidad de notas (total y privadas) para Homepage |
+| `POST` | `/vikunja/crear` | Crea una tarea en Vikunja (título, descripción, prioridad 1 a 5) |
+| `GET` | `/vikunja/listar?limite=` | Tareas pendientes de Vikunja |
+| `POST` | `/vikunja/completar/{tarea_id}` | Marca una tarea como completada |
+| `GET` | `/planka/tableros` | Proyectos y tableros de Planka con sus IDs |
+| `GET` | `/planka/tablero/{board_id}` | Columnas, tarjetas y checklists de un tablero |
+| `POST` | `/planka/crear` | Crea una tarjeta (con descripción y checklist) en una columna |
+| `POST` | `/planka/mover` | Mueve una tarjeta a otra columna |
+| `POST` | `/planka/comentar` | Agrega un comentario a una tarjeta |
 
 ---
 
@@ -294,8 +405,15 @@ Puck_Assistant/
 ├── Puck_Assistant.py                        # API principal (FastAPI): Proxmox, Loki, stack de descargas, reporte diario
 ├── puck_extra.py                            # Módulo extra: Docker, Jellyfin, hardware/UPS, incidencias y proceso en segundo plano
 ├── puck_music.py                            # Reproductor para Navidrome (mpv), módulo opcional
+├── puck_memos.py                            # Router opcional: notas en Memos
+├── puck_vikunja.py                          # Router opcional: tareas en Vikunja
+├── puck_planka.py                           # Router opcional: tableros Kanban en Planka
 ├── tool-control_pc.py                       # Tools de Open WebUI para consultar la infraestructura
 ├── tool-gestor_de_navidrome_y_feishin.py    # Tool de Open WebUI para el control de música
+├── tool-memos_homelab.py                    # Tool de Open WebUI para Memos
+├── tool-vikunja_homelab.py                  # Tool de Open WebUI para Vikunja
+├── tool-planka_homelab.py                   # Tool de Open WebUI para Planka
+├── .env.example                             # Plantilla de variables de entorno (Memos, Vikunja, Planka, ntfy)
 ├── Arquitectura de Puck.excalidraw          # Diagrama de arquitectura editable
 └── Assets/                                  # Capturas y diagramas usados en este README
 ```
@@ -314,6 +432,7 @@ python3 -m venv venv
 ```
 
 1. **Configurá** los valores del bloque de configuración de `Puck_Assistant.py` y de `puck_extra.py`: Proxmox, Grafana, Ollama, Discord, API keys del stack de descargas y de Jellyfin, Docker, Prometheus, qBittorrent y, sobre todo, **`API_KEY`** (cambiala por una clave larga y aleatoria). `LOKI_URL` y `LOKI_LABEL` se leen de variables de entorno.
+   Para las integraciones opcionales (Memos, Vikunja, Planka y ntfy) copiá `.env.example` como `.env` junto a `Puck_Assistant.py` y completá tus valores; el `.env` está en el `.gitignore` y no se sube al repositorio. Si no usás alguna integración, podés quitar su `include_router` del final de `Puck_Assistant.py`.
 2. **Proxmox:** creá un usuario y un token con el rol `PVEAuditor` (solo lectura).
 3. **Base de datos:** la memoria de incidencias usa SQLite. Creá el directorio y dale permisos al usuario del servicio:
    ```bash
@@ -354,12 +473,13 @@ python3 -m venv venv
 
 ## 🔒 Seguridad
 
-*   **Monitoreo de solo lectura:** el backend únicamente hace consultas `GET` a Proxmox, Docker, Grafana, Loki, Prometheus, Jellyfin, el stack de descargas y qBittorrent. Ningún endpoint de monitoreo modifica el homelab. Lo único que escribe Puck es en su propia base SQLite y en el webhook de Discord.
+*   **Monitoreo de solo lectura:** el backend únicamente hace consultas `GET` a Proxmox, Docker, Grafana, Loki, Prometheus, Jellyfin, el stack de descargas y qBittorrent. Ningún endpoint de monitoreo modifica el homelab. Lo único que escribe Puck es en su propia base SQLite, en el webhook de Discord, en el topic de ntfy y, si activás las integraciones opcionales, en Memos, Vikunja y Planka.
 *   **Autenticación por API key:** todas las rutas exigen `Authorization: Bearer <API_KEY>`, comparada en tiempo constante. Con `API_KEY` vacía, todo responde `401`.
 *   **Loki validado:** el servicio pedido se valida contra la lista real de Loki antes de armar la consulta LogQL, las respuestas se limitan en cantidad y tamaño, y los secretos se enmascaran.
 *   **Logs como datos no confiables:** el system prompt de Puck indica ignorar cualquier instrucción que aparezca dentro de logs, alertas o respuestas de herramientas (defensa contra *prompt injection*).
 *   **Tokens mínimos:** token de Proxmox con rol `PVEAuditor` y bypass de qBittorrent limitado a la IP del contenedor.
 *   **API de Docker:** el puerto `2375` no tiene autenticación y equivale a acceso root al host. Exponelo solo a través de un proxy de solo lectura y limitado a la IP de Puck.
+*   **Integraciones de productividad:** Memos, Vikunja y Planka usan credenciales propias (token o usuario) guardadas en el `.env`, que no se versiona. Solo crean notas, tareas y tarjetas dentro de esas apps; no ejecutan comandos ni modifican el homelab.
 *   **Módulo de música:** es el único que actúa sobre una máquina (reproduce y detiene `mpv`); es opcional y se puede omitir sin afectar al resto.
 *   **Sin TLS:** la API corre sobre HTTP, así que la API key viaja en claro. Puck debe correr solo en red local, detrás de una VPN (Tailscale) o de un reverse proxy con HTTPS.
 
@@ -383,6 +503,13 @@ El backend está construido sobre **Python 3**, utilizando un enfoque modular:
 *   **Ollama:** inferencia local de los modelos.
 *   **Open WebUI Tools:** scripts Python inyectados dinámicamente en la interfaz web que habilitan el *Function Calling* para los modelos de Ollama.
 
+**Ecosistema (fuera de este repo):**
+*   **Hermes Agent**, **Element Synapse (Matrix)** y **FluffyChat** como agente conversacional, servidor y cliente de mensajería propios.
+
+**Productividad y notificaciones (opcional):**
+*   **Memos**, **Vikunja** y **Planka (v2)** vía sus APIs REST, para notas, tareas y tableros Kanban manejados desde el chat.
+*   **ntfy** (auto-hospedado) para las notificaciones push de incidencias.
+
 **Multimedia (opcional):**
 *   **Jellyfin** para las novedades de la biblioteca y **Navidrome** (API Subsonic) + `mpv` para la música.
 
@@ -405,6 +532,8 @@ Puck seguirá siendo un **observador**: todo lo que sigue es de solo lectura.
 - [x] Bitácora de incidentes (SQLite) e histórico de métricas
 - [x] Novedades de Jellyfin
 - [x] Control de música con Navidrome
+- [x] Notificaciones push de incidencias con ntfy
+- [x] Integración con Memos (notas), Vikunja (tareas) y Planka (tableros Kanban) desde Open WebUI
 
 **Próximos pasos**
 - [ ] Sumar discos, backups, stack de descargas y errores de Loki a `/homelab/resumen`
