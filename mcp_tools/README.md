@@ -39,3 +39,5 @@ Hermes puede agendar prompts en lenguaje natural (cron jobs) que usan estas tool
 | `monthly-maintenance-audit` | Primer sábado de cada mes 12:00 | Docker, backups de Proxmox, SMART y temperaturas | `docker_estado`, `estado_backups_proxmox`, `estado_smart_discos`, `estado_hardware_temperaturas` |
 
 Como las tools son de solo lectura, una tarea programada puede informar pero no modificar nada.
+
+El prompt de cada tarea está en [`cron_jobs/`](cron_jobs/).
