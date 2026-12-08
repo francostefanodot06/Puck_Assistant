@@ -50,7 +50,6 @@ Aprovechando modelos de lenguaje locales ejecutados de forma 100% privada median
   - [1. Alertas proactivas](#1--pipeline-de-alertas-proactivas-grafana--loki--ia--discord)
   - [2. Reporte diario a Discord](#2--reporte-diario-a-discord)
   - [3. Asistencia operativa con Open WebUI](#3--asistencia-operativa-mediante-open-webui-tools)
-- [Modelos (LLMs)](#-rendimiento-y-uso-de-modelos-llms)
 - [Ecosistema](#-ecosistema-hermes-matrix-y-fluffychat)
 - [Referencia de la API](#-referencia-de-la-api)
 - [Estructura del repositorio](#-estructura-del-repositorio)
@@ -338,25 +337,6 @@ Puck no está solo en el homelab. Convive con **Hermes Agent**, un segundo agent
 *   Hermes escribe en una sala de Matrix definida como "casa" (`/sethome`), así que los avisos y las respuestas llegan al chat sin depender de servicios de terceros.
 *   Todo corre en la red local y se alcanza desde afuera por VPN, igual que Puck.
 *   Este repositorio no incluye la configuración de Hermes ni de Matrix: acá solo está Puck.
-
----
-
-## 📈 Rendimiento y Uso de Modelos (LLMs)
-
-El procesamiento cognitivo recae en modelos de peso medio/alto, ejecutados localmente para garantizar una latencia mínima y asegurar que la topología de la red y las IPs internas nunca se expongan a servicios de terceros.
-
-| Uso | Modelo |
-|---|---|
-| Resumen de alertas (webhook) y asistente principal | `qwen3:14b` |
-| Perfil alternativo "Libre Puck" en Open WebUI | variante de ~27B cuantizada (IQ3) |
-
-Durante el desarrollo se probaron también `qwen3.5:9b`, `qwen3:8b`, `hermes3` y `llama3.2`.
-
-> 📸 **Evidencia:** más de 5.2 M de tokens acumulados en Open WebUI durante el desarrollo y las pruebas, con un pico de 1.1 M en un solo día y una racha de 10 días seguidos de uso.
-
-<div align="center">
-  <img src="Assets/Uso.png" alt="Métricas de uso de tokens en Open WebUI" width="900"/>
-</div>
 
 ---
 
