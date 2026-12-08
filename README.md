@@ -51,6 +51,7 @@ Aprovechando modelos de lenguaje locales ejecutados de forma 100% privada median
   - [2. Reporte diario a Discord](#2--reporte-diario-a-discord)
   - [3. Asistencia operativa con Open WebUI](#3--asistencia-operativa-mediante-open-webui-tools)
 - [Ecosistema](#-ecosistema-hermes-matrix-y-fluffychat)
+- [MCP para Hermes](#-mcp-para-hermes-solo-lectura)
 - [Referencia de la API](#-referencia-de-la-api)
 - [Estructura del repositorio](#-estructura-del-repositorio)
 - [Instalación rápida](#️-instalación-rápida)
@@ -340,6 +341,17 @@ Puck no está solo en el homelab. Convive con **Hermes Agent**, un segundo agent
 
 ---
 
+## 🤖 MCP para Hermes (solo lectura)
+
+Además de las tools de Open WebUI, Puck se puede usar desde Hermes Agent mediante un servidor MCP (`mcp_tools/puck_mcp.py`). Es un envoltorio fino sobre esta misma API: cada tool hace un `GET` y devuelve el mensaje en texto, así el agente no necesita shell ni acceso directo a Proxmox.
+
+- **15 tools**, todas marcadas como solo lectura (`readOnlyHint`).
+- **Corre por stdio**: lo lanza el propio agente como subproceso.
+- **La clave de la API** se lee de un archivo con permisos `600`, nunca del código.
+- **Tareas programadas**: Hermes las usa en cron jobs que revisan discos, UPS, backups y Docker. La tabla está en [`mcp_tools/README.md`](mcp_tools/README.md).
+
+---
+
 ## 🔌 Referencia de la API
 
 **Todas las rutas requieren** el header `Authorization: Bearer <API_KEY>`.
@@ -395,6 +407,10 @@ Puck_Assistant/
 │   ├── tool-memos_homelab.py                # Memos
 │   ├── tool-vikunja_homelab.py              # Vikunja
 │   └── tool-planka_homelab.py               # Planka
+├── mcp_tools/                               # Servidor MCP de solo lectura para Hermes Agent
+│   ├── puck_mcp.py                          # 15 tools que envuelven la API de Puck
+│   ├── requirements.txt                     # fastmcp y requests
+│   └── README.md                            # Uso y tareas programadas de ejemplo
 └── Assets/                                  # Capturas y diagramas (incluye Arquitectura de Puck.excalidraw, editable)
 ```
 
