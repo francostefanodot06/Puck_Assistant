@@ -67,15 +67,40 @@ def _init_db():
         """)
         c.commit()
 
+# --- NOTIFICACIONES PUSH (ntfy) ---
+# Opcional: si NTFY_URL está vacío, no se envía nada.
+NTFY_URL = os.environ.get("NTFY_URL", "").rstrip("/")
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "Homelab")
+NTFY_TOKEN = os.environ.get("NTFY_TOKEN", "")
+
+def _enviar_ntfy(titulo: str, mensaje: str, prioridad: str = "default", tags: str = "warning"):
+    """Push a ntfy en un hilo aparte (timeout 5 s) para no bloquear el monitoreo si ntfy está caído."""
+    if not NTFY_URL:
+        return
+    def _worker():
+        try:
+            headers = {
+                "Title": titulo.encode("latin-1", "replace").decode("latin-1"),
+                "Priority": prioridad,
+                "Tags": tags,
+            }
+            if NTFY_TOKEN:
+                headers["Authorization"] = f"Bearer {NTFY_TOKEN}"
+            requests.post(f"{NTFY_URL}/{NTFY_TOPIC}", data=mensaje.encode("utf-8"), headers=headers, timeout=5)
+        except Exception:
+            pass
+    threading.Thread(target=_worker, daemon=True).start()
+
 def sincronizar_incidencias(activas: dict, preservar_prefijos: tuple = ()):
     ahora = time.time()
-    nuevas, cerradas = [], []
+    nuevas, cerradas, detalles_nuevas = [], [], []
     with closing(_db()) as c:
         abiertas = {r["clave"]: r for r in c.execute("SELECT * FROM incidencias WHERE cerrada_ts IS NULL")}
         for clave, (sev, det) in activas.items():
             if clave not in abiertas:
                 c.execute("INSERT INTO incidencias(clave, severidad, detalle, abierta_ts) VALUES (?,?,?,?)", (clave, sev, det, ahora))
                 nuevas.append(clave)
+                detalles_nuevas.append((clave, sev, det or ""))
             elif sev > abiertas[clave]["severidad"]:
                 c.execute("UPDATE incidencias SET severidad=?, detalle=COALESCE(?, detalle) WHERE id=?", (sev, det, abiertas[clave]["id"]))
         for clave, fila in abiertas.items():
@@ -83,6 +108,23 @@ def sincronizar_incidencias(activas: dict, preservar_prefijos: tuple = ()):
                 c.execute("UPDATE incidencias SET cerrada_ts=? WHERE id=?", (ahora, fila["id"]))
                 cerradas.append(clave)
         c.commit()
+    if detalles_nuevas:
+        max_sev = max(sev for _, sev, _ in detalles_nuevas)
+        prio = "urgent" if max_sev >= 3 else "high" if max_sev == 2 else "default"
+        lineas = [f"• {k}: {d}" if d else f"• {k}" for k, _, d in detalles_nuevas[:10]]
+        _enviar_ntfy(
+            f"Puck: {len(detalles_nuevas)} incidencia(s) nueva(s)",
+            "\n".join(lineas),
+            prioridad=prio,
+            tags="rotating_light" if max_sev >= 2 else "warning",
+        )
+    elif cerradas:
+        _enviar_ntfy(
+            f"Puck: {len(cerradas)} incidencia(s) resuelta(s)",
+            "Resueltas: " + ", ".join(cerradas[:10]),
+            prioridad="low",
+            tags="white_check_mark",
+            )
     return nuevas, cerradas
 
 def _guardar_metricas(muestras: dict):
