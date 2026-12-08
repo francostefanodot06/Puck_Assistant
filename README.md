@@ -348,7 +348,7 @@ Además de las tools de Open WebUI, Puck se puede usar desde Hermes Agent median
 - **15 tools**, todas marcadas como solo lectura (`readOnlyHint`).
 - **Corre por stdio**: lo lanza el propio agente como subproceso.
 - **La clave de la API** se lee de un archivo con permisos `600`, nunca del código.
-- **Tareas programadas**: Hermes las usa en cron jobs que revisan discos, UPS, backups y Docker. La tabla está en [`mcp_tools/README.md`](mcp_tools/README.md).
+- **Tareas programadas**: Hermes las usa en cron jobs que revisan discos, UPS, backups y Docker. Cada tarea tiene su archivo con horario y prompt en [`mcp_tools/cron_jobs/`](mcp_tools/cron_jobs/).
 
 ---
 
@@ -410,7 +410,14 @@ Puck_Assistant/
 ├── mcp_tools/                               # Servidor MCP de solo lectura para Hermes Agent
 │   ├── puck_mcp.py                          # 15 tools que envuelven la API de Puck
 │   ├── requirements.txt                     # fastmcp y requests
-│   └── README.md                            # Uso y tareas programadas de ejemplo
+│   ├── README.md                            # Uso y tareas programadas de ejemplo
+│   └── cron_jobs/                           # Cron jobs de Hermes (horario y prompt de cada uno)
+│       ├── README.md                        # Índice y cómo crearlos
+│       ├── disk-usage-alert.md
+│       ├── daily-homelab-check.md
+│       ├── weekly-hardware-report.md
+│       ├── ups-power-watch.md
+│       └── monthly-maintenance-audit.md
 └── Assets/                                  # Capturas y diagramas (incluye Arquitectura de Puck.excalidraw, editable)
 ```
 
