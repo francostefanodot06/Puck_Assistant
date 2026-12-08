@@ -66,7 +66,7 @@ El ecosistema de Puck se divide en tres piezas: un pipeline que recibe alertas y
 
 <div align="center">
   <img src="Assets/Arquitectura%20de%20Puck.png" alt="Diagrama de arquitectura de Puck" width="1000"/>
-  <br/><em>Arquitectura general. El diagrama es editable: abrí <a href="Arquitectura%20de%20Puck.excalidraw"><code>Arquitectura de Puck.excalidraw</code></a> en <a href="https://excalidraw.com">Excalidraw</a>.</em>
+  <br/><em>Arquitectura general. El diagrama es editable: abrí <a href="Assets/Arquitectura%20de%20Puck.excalidraw"><code>Arquitectura de Puck.excalidraw</code></a> en <a href="https://excalidraw.com">Excalidraw</a>.</em>
 </div>
 
 ### 1. 🚨 Pipeline de Alertas Proactivas (Grafana ➔ Loki ➔ IA ➔ Discord)
@@ -272,9 +272,9 @@ Tres routers opcionales que le permiten al modelo anotar, agendar y organizar tr
 
 | Servicio | Módulo | Tool de Open WebUI | Para qué sirve |
 |---|---|---|---|
-| **Memos** | `puck_memos.py` | `tool-memos_homelab.py` | Notas rápidas, ideas y apuntes sueltos con etiquetas (`#homelab`, `#idea`) |
-| **Vikunja** | `puck_vikunja.py` | `tool-vikunja_homelab.py` | Tareas puntuales de un solo paso: crear, listar pendientes y completar |
-| **Planka** | `puck_planka.py` | `tool-planka_homelab.py` | Proyectos en tableros Kanban con columnas, tarjetas, checklists y comentarios |
+| **Memos** | `puck_memos.py` | `openwebui_tools/tool-memos_homelab.py` | Notas rápidas, ideas y apuntes sueltos con etiquetas (`#homelab`, `#idea`) |
+| **Vikunja** | `puck_vikunja.py` | `openwebui_tools/tool-vikunja_homelab.py` | Tareas puntuales de un solo paso: crear, listar pendientes y completar |
+| **Planka** | `puck_planka.py` | `openwebui_tools/tool-planka_homelab.py` | Proyectos en tableros Kanban con columnas, tarjetas, checklists y comentarios |
 
 *   **Planka v2:** el router renueva solo el token de acceso cuando vence e ignora las listas internas de archivo y papelera (que llegan con `position: null` y rompían el ordenamiento). La tool resuelve tableros, columnas y tarjetas por nombre, sin tildes ni mayúsculas, así que el modelo no necesita manejar IDs.
 *   **Regla de uso sugerida en el system prompt:** Memos para notas sueltas, Vikunja para tareas de un paso y Planka para proyectos con varias etapas. Para las checklists conviene indicar que los pasos se pasen en el parámetro `checklist` y no como `- [ ]` dentro de la descripción.
@@ -319,7 +319,7 @@ Tres routers opcionales que le permiten al modelo anotar, agendar y organizar tr
 Un módulo aparte, pensado para correr en el equipo que reproduce el audio, deja que el modelo ponga música desde **Navidrome** (compatible con Feishin y cualquier cliente Subsonic):
 
 *   `puck_music.py`: script que busca canciones, álbumes o playlists en Navidrome y los reproduce con `mpv`. Admite modo aleatorio y acciones de `play`, `pause`, `stop`, `next`, `previous`, `volumen` y `actual` (qué está sonando).
-*   `tool-gestor_de_navidrome_y_feishin.py`: tool de Open WebUI que le envía el pedido al backend (`POST /musica/control`) y normaliza lo que el modelo suele mandar mal (acciones en español, tipos inválidos).
+*   `openwebui_tools/tool-gestor_de_navidrome_y_feishin.py`: tool de Open WebUI que le envía el pedido al backend (`POST /musica/control`) y normaliza lo que el modelo suele mandar mal (acciones en español, tipos inválidos).
 
 ---
 
@@ -388,14 +388,14 @@ Puck_Assistant/
 ├── puck_memos.py                            # Router opcional: notas en Memos
 ├── puck_vikunja.py                          # Router opcional: tareas en Vikunja
 ├── puck_planka.py                           # Router opcional: tableros Kanban en Planka
-├── tool-control_pc.py                       # Tools de Open WebUI para consultar la infraestructura
-├── tool-gestor_de_navidrome_y_feishin.py    # Tool de Open WebUI para el control de música
-├── tool-memos_homelab.py                    # Tool de Open WebUI para Memos
-├── tool-vikunja_homelab.py                  # Tool de Open WebUI para Vikunja
-├── tool-planka_homelab.py                   # Tool de Open WebUI para Planka
 ├── .env.example                             # Plantilla de variables de entorno (Memos, Vikunja, Planka, ntfy)
-├── Arquitectura de Puck.excalidraw          # Diagrama de arquitectura editable
-└── Assets/                                  # Capturas y diagramas usados en este README
+├── openwebui_tools/                         # Tools para pegar en Open WebUI
+│   ├── tool-control_pc.py                   # Consulta de la infraestructura
+│   ├── tool-gestor_de_navidrome_y_feishin.py # Control de música
+│   ├── tool-memos_homelab.py                # Memos
+│   ├── tool-vikunja_homelab.py              # Vikunja
+│   └── tool-planka_homelab.py               # Planka
+└── Assets/                                  # Capturas y diagramas (incluye Arquitectura de Puck.excalidraw, editable)
 ```
 
 ---
