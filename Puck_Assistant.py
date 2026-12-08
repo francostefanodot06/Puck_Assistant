@@ -265,4 +265,12 @@ def reporte_diario_discord():
 # --- INTEGRACIÓN DEL MÓDULO EXTRA (PUCK_EXTRA) ---
 import puck_extra
 app.include_router(puck_extra.router)
+
+# Integraciones de productividad (opcionales): escriben solo en Memos, Vikunja y Planka
+from puck_memos import router as memos_router
+app.include_router(memos_router)
+from puck_vikunja import router as vikunja_router
+app.include_router(vikunja_router)
+from puck_planka import router as planka_router
+app.include_router(planka_router)
 puck_extra.iniciar(lambda: _resumen()["texto"] if "_resumen" in globals() else "Homelab OK", _prox_estado)

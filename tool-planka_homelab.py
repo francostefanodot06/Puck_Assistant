@@ -121,12 +121,12 @@ class Tools:
             return f"Error al consultar el tablero en Planka: {e}"
 
     def crear_tarjeta_planka(
-            self,
-            titulo: str,
-            columna: str = "Backlog",
-            tablero: str = "",
-            descripcion: str = "",
-            checklist: list[str] | None = None,
+        self,
+        titulo: str,
+        columna: str = "Backlog",
+        tablero: str = "",
+        descripcion: str = "",
+        checklist: list[str] | None = None,
     ) -> str:
         """
         Crea una nueva tarjeta Kanban en Planka dentro de una columna, con descripción en

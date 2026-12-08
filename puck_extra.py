@@ -124,7 +124,7 @@ def sincronizar_incidencias(activas: dict, preservar_prefijos: tuple = ()):
             "Resueltas: " + ", ".join(cerradas[:10]),
             prioridad="low",
             tags="white_check_mark",
-            )
+        )
     return nuevas, cerradas
 
 def _guardar_metricas(muestras: dict):
